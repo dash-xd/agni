@@ -56,6 +56,7 @@ PY
     GUEST_SSH_USER="$guest_user" GUEST_SSH_PORT="$guest_port" \
     GUEST_SSH_HOST="$guest_host" GUEST_SSH_KEY="$guest_key"
 }
+run_step() {
   local output="$1"; shift
   "$@" 2>&1 | tee "$output"
 }
