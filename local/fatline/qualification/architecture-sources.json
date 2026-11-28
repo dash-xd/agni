@@ -4,7 +4,7 @@
     "nix-xd": {
       "repository": "xd-dash/nix.xd",
       "branch": "v20261127-architecture-cleanup",
-      "revision": "0acd0eb706cc28933a105d22debef32b092d6315",
+      "revision": "742bab4a24b6737c2ab4376a18df5ae8035ee8f7",
       "checkout": "nix.xd20261127"
     },
     "smoke": {
