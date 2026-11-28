@@ -18,7 +18,7 @@ def check(value, reason):
         raise SystemExit(f"AGNI_ARCHITECTURE_CHECK=failed reason={reason}")
 
 check("Nix-Alpine pinned Agni flake" in policy, "missing-execution-policy")
-check("host Podman operator" in policy, "host-exception-not-disclosed")
+check("host Podman operator" in policy, "historical-host-boundary-not-documented")
 check("application-specific nix.xd" in policy, "nix-owner-boundary-missing")
 check("make qualification QUALIFICATION=" in policy, "missing-canonical-entry")
 check("qualification:" in make, "no-qualification-entry")
@@ -34,6 +34,9 @@ check(all(re.fullmatch(r"[0-9a-f]{40}", item.get("revision", ""))
           for item in locks["sources"].values()), "architecture-source-not-pinned")
 check("architecture-audit" in make, "missing-host-exception-inventory")
 check("guest-migration.sh" not in make, "monolithic-dispatch-still-wired")
+check(not (fatline / "operations/guest-migration.sh").exists(), "monolithic-dispatch-restored")
+check((fatline / "operations/vm1-profile.sh").exists(), "vm1-profile-missing")
+check('source "$(dirname "${BASH_SOURCE[0]}")/vm1-profile.sh"' in host, "vm1-profile-not-selected")
 check("qualify-factory.sh" in make and "qualify-declarative.sh" in make, "focused-dispatch-missing")
 check("TARGET='#architecture-check'" in make, "smoke-not-in-nix-alpine")
 compat_path = fatline / "operations/deployment-compat.mk"
@@ -96,4 +99,4 @@ check("qualification/CANONICAL-ARCHITECTURE.md" in agents,
       "agent-contract-not-linked")
 check("Do not add new" in agents and "quarantined exceptions" in agents,
       "legacy-route-not-banned")
-print("AGNI_ARCHITECTURE_CHECK=passed composition=agni transport=nix-xd tools=smoke legacy_host=declared production=unchanged")
+print("AGNI_ARCHITECTURE_CHECK=passed composition=agni transport=nix-xd tools=smoke legacy_host=removed production=unchanged")
