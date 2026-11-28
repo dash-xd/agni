@@ -10,8 +10,8 @@ Canonical path: **Mac bootstrap -> nix.xd Nix-Alpine runner -> pinned Agni flake
 
 ## Deny old idioms for ALL new work
 
-- Do not add new `deployment-*` workflows or extend `operations/deployment-compat.mk`. Historical aliases are available for existing evidence only.
-- Do not add Mac Podman commands, host `project-host-run`, host-action scripts or `PROVIDER=container` canonical paths. The old `operations/guest-migration.sh` GHXD caller is a documented exception awaiting retirement.
+- Do not add new `deployment-*` workflows or extend `operations/deployment-compat.mk`. Historical aliases have been deleted from the architecture-cleanup candidate.
+- Do not add Mac Podman commands, host `project-host-run`, host-action scripts or `PROVIDER=container` canonical paths. The former `operations/guest-migration.sh` dispatcher and host GHXD caller were deleted.
 - Do not place application policy in nix.xd, duplicate Smoke GitHub credential operations, or treat a shell rewrite as migration.
 - Do not use mutable branch tips as execution identity, switch implicitly to another dated workspace, store secrets in derivations, or use unscoped state under checkout-local `.state`.
 - Do not infer VM identity from a port name or static placement alone: bind declared logical instance to observed boot ID / host-key fingerprint / backing resource and verify at runtime.
@@ -31,9 +31,9 @@ Each gate requires exact SHA pins, explicit test environment, side-effect scope,
 
 ## Native GHXD transition
 
-`QUALIFICATION=source-sync-native` selects the candidate Smoke `#ghxd-native` via nix.xd's generic runner. The original selected Nix-Alpine owner must have been bootstrapped with `examples/ghxd-native-grants.json`; `grants-verify` must pass before auth or source actions. `GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER` acknowledges the larger writable secret trust boundary. It does **not** grant access. The current host adapter remains until independent refresh and source-sync live evidence is observed, and the legacy and native controllers must never write simultaneously.
+`QUALIFICATION=source-sync-native` selects the candidate Smoke `#ghxd-native` via nix.xd's generic runner. The original selected Nix-Alpine owner must have been bootstrapped with `examples/ghxd-native-grants.json`; `grants-verify` must pass before auth or source actions. `GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER` acknowledges the larger writable secret trust boundary. It does **not** grant access. The host adapter was removed in the architecture-cleanup candidate. Native refresh and source synchronization still require observed live acceptance; no second credential writer may be introduced.
 
-Do not extend `guest-migration.sh` to work around a missing grant. Fix provider/transport in nix.xd, GHXD workflow in Smoke or application acceptance in Agni as appropriate.
+Do not reintroduce the retired guest-migration dispatcher to work around a missing grant. Fix provider/transport in nix.xd, GHXD workflow in Smoke or application acceptance in Agni as appropriate.
 
 ## Workspace and operational conventions
 
