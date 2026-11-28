@@ -20,8 +20,11 @@ checkout=${AGNI_CHECKOUT:-$(basename "$here")}
 revision="$(git -C "$here" rev-parse HEAD)"
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || fail invalid-revision
 flake="$checkout/local/fatline"
-log_dir="$(mktemp -d)"
-trap 'rm -rf -- "$log_dir"' EXIT
+log_root="${NIX_XD_LOG_DIR:-$HOME/.local/nix.xd/logs}"
+mkdir -p -- "$log_root"
+chmod 0700 "$log_root"
+log_dir="$(mktemp -d "$log_root/agni-fatline-qualification-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")"
+printf 'AGNI_QUALIFICATION_EVIDENCE=%s\n' "$log_dir"
 
 xd_make() {
   make --no-print-directory -C "$nix_xd" "$@" MACHINE="$machine" \
