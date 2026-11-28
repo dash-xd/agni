@@ -33,14 +33,13 @@ architecture-verify-sources:
 check-architecture:
 	@python3 qualification/check-architecture.py
 
-# One operator-facing selection entry. Legacy deployment-* targets remain
-# transitional wrappers until their host-action callers have been migrated.
+# One operator-facing qualification selector; no deployment compatibility aliases.
 qualification:
 	@case "$(QUALIFICATION)" in \
 	  source-sync-native) $(MAKE) --no-print-directory native-source-sync ;; \
-	  factory-live) $(MAKE) --no-print-directory deployment-qualify-factory-live ;; \
-	  factory-contract) $(MAKE) --no-print-directory deployment-qualify-factory-contract ;; \
-	  declarative-generator) $(MAKE) --no-print-directory deployment-qualify-declarative-generator ;; \
+	  factory-live) bash operations/guest-migration.sh qualify-factory-live ;; \
+	  factory-contract) bash operations/guest-migration.sh qualify-factory-contract ;; \
+	  declarative-generator) bash operations/guest-migration.sh qualify-declarative-generator ;; \
 	  *) echo 'QUALIFICATION=source-sync-native|factory-live|factory-contract|declarative-generator required' >&2; exit 2 ;; \
 	esac
 
@@ -48,7 +47,9 @@ native-source-sync: architecture-verify-sources
 	@GHXD_NATIVE_GRANTS_ACK="$(GHXD_NATIVE_GRANTS_ACK)" SMOKE_CHECKOUT="$(SMOKE_CHECKOUT)" \
 	  bash operations/native-source-sync.sh
 
-qualification-check: check-architecture check-deployment
+qualification-check: check-architecture
+	@bash -n operations/guest-migration.sh
+	@bash operations/test-guest-migration.sh
 
 # Cross-repository admission check. Host Git staging is explicitly transitional;
 # the only Linux action uses the generic Nix-Alpine flake runner.
@@ -80,7 +81,4 @@ help:
 	  'make qualification QUALIFICATION=source-sync-native GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER' \
 	  'make qualification QUALIFICATION=factory-live DEPLOYMENT=vm1  Execute selected live gate' \
 	  'make check-architecture                             Audit Agni owner and source-pinning contracts'
-	@printf '%s\n' 'Historical deployment-* operations: make -C local/fatline legacy-help'
 
-# Compatibility targets remain here only as a migration boundary.
-include operations/deployment-compat.mk
