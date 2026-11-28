@@ -37,9 +37,9 @@ check-architecture:
 qualification:
 	@case "$(QUALIFICATION)" in \
 	  source-sync-native) $(MAKE) --no-print-directory native-source-sync ;; \
-	  factory-live) bash operations/guest-migration.sh qualify-factory-live ;; \
-	  factory-contract) bash operations/guest-migration.sh qualify-factory-contract ;; \
-	  declarative-generator) bash operations/guest-migration.sh qualify-declarative-generator ;; \
+	  factory-live) bash operations/qualify-factory.sh live ;; \
+	  factory-contract) bash operations/qualify-factory.sh contract ;; \
+	  declarative-generator) bash operations/qualify-declarative.sh generator ;; \
 	  *) echo 'QUALIFICATION=source-sync-native|factory-live|factory-contract|declarative-generator required' >&2; exit 2 ;; \
 	esac
 
@@ -48,7 +48,7 @@ native-source-sync: architecture-verify-sources
 	  bash operations/native-source-sync.sh
 
 qualification-check: check-architecture
-	@bash -n operations/guest-migration.sh
+	@bash -n operations/qualification-context.sh operations/qualify-factory.sh operations/qualify-declarative.sh
 	@bash operations/test-guest-migration.sh
 
 # Cross-repository admission check. Host Git staging is explicitly transitional;
