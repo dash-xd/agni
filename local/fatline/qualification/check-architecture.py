@@ -6,7 +6,7 @@ import re
 
 fatline = Path(__file__).resolve().parents[1]
 make = (fatline / "Makefile").read_text()
-host = (fatline / "operations/guest-migration.sh").read_text()
+host = (fatline / "operations/qualification-context.sh").read_text()
 flake = (fatline / "flake.nix").read_text()
 guest = (fatline / "startup-profile/probot-guest-app.sh").read_text()
 worker = (fatline / "startup-profile/probot-worker-live.js").read_text()
@@ -33,6 +33,8 @@ check(locks.get("schema") == 1 and set(locks.get("sources", {})) == {"nix-xd", "
 check(all(re.fullmatch(r"[0-9a-f]{40}", item.get("revision", ""))
           for item in locks["sources"].values()), "architecture-source-not-pinned")
 check("architecture-audit" in make, "missing-host-exception-inventory")
+check("guest-migration.sh" not in make, "monolithic-dispatch-still-wired")
+check("qualify-factory.sh" in make and "qualify-declarative.sh" in make, "focused-dispatch-missing")
 check("TARGET='#architecture-check'" in make, "smoke-not-in-nix-alpine")
 compat_path = fatline / "operations/deployment-compat.mk"
 if compat_path.exists():
@@ -50,7 +52,7 @@ check('nix_make grants-verify GRANTS_FILE="$grants"' in native,
       "native-ghxd-must-check-live-grants")
 check("AGNI_NATIVE_SOURCE_SYNC=passed" in native, "native-ghxd-result-not-contractual")
 check("podman " not in native, "agni-reintroduced-host-podman-orchestration")
-check("guest qualify-worker-live factory-live" in host, "factory-gate-not-from-agni")
+check("guest qualify-worker-live factory-live" in (fatline / "operations/qualify-factory.sh").read_text(), "factory-gate-not-from-agni")
 check("xd_make guest-app FLAKE=" in host, "guest-not-generic-transport")
 check('NIX_XD_DIR ?=' in make, "implicit-stale-nix-xd-checkout")
 check('PROVIDER ?= podman' in make, "wrong-provider-default")
