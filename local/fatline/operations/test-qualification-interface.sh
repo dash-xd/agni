@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-for file in qualification-context.sh qualify-factory.sh qualify-declarative.sh native-source-sync.sh; do
+for file in qualification-context.sh vm1-profile.sh qualify-factory.sh qualify-declarative.sh native-source-sync.sh; do
   bash -n "$here/operations/$file"
 done
 test ! -e "$here/operations/guest-migration.sh"
@@ -10,6 +10,10 @@ test ! -e "$here/operations/deployment-compat.mk"
 ! grep -Fq 'project-host-run' "$here/operations/qualify-factory.sh"
 ! grep -Fq 'project-host-run' "$here/operations/qualify-declarative.sh"
 grep -Fq "xd_make guest-app FLAKE=" "$here/operations/qualification-context.sh"
+grep -Fq 'source "$(dirname "${BASH_SOURCE[0]}")/vm1-profile.sh"' "$here/operations/qualification-context.sh"
+grep -Fq "guest_target='#vm1-probot-guest-stage'" "$here/operations/vm1-profile.sh"
+! grep -Fq '1fd8aae4e8d9a9d3596b47b915c3c02644d284ec' "$here/operations/qualify-factory.sh"
+grep -Fq 'factory_revision=' "$here/operations/qualify-factory.sh"
 grep -Fq "TARGET='#subscription-factory-contract'" "$here/operations/qualify-factory.sh"
 grep -Fq "TARGET='#declarative-processors-quadlets'" "$here/operations/qualify-declarative.sh"
 grep -Fq 'mode=render-only guest=not-executed' "$here/operations/qualify-declarative.sh"
