@@ -3,22 +3,12 @@ set -Eeuo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/output.sh"
 
 # Shared Agni qualification context; nix.xd remains generic transport.
-deployment=${DEPLOYMENT:-vm1}
 nix_xd=${NIX_XD_DIR:-}
 provider=${PROVIDER:-podman}
 owner_scope=${OWNER_SCOPE:-nix-xd-arm}
 machine=${MACHINE:-coreos-arm64}
-
 fail() { printf 'AGNI_DEPLOYMENT=blocked reason=%s\n' "$*" >&2; exit 1; }
-case "$deployment" in
-  vm1)
-    profile_scope=fatline-arm-vm1
-    guest_instance=${GUEST_VM_INSTANCE:-starwisp}
-    guest_user=${GUEST_SSH_USER:-wisp}
-    guest_port=${GUEST_SSH_PORT:-2222}
-    ;;
-  *) fail "unsupported-deployment:$deployment" ;;
-esac
+source "$(dirname "${BASH_SOURCE[0]}")/vm1-profile.sh"
 [[ "$provider" == podman || "$provider" == container ]] || fail unsupported-provider
 [[ -n "$nix_xd" && -f "$nix_xd/Makefile" ]] || fail missing-nix-xd-directory
 nix_xd="$(cd "$nix_xd" && pwd -P)"
@@ -29,9 +19,6 @@ checkout=${AGNI_CHECKOUT:-$(basename "$here")}
 [[ -z "$(git -C "$here" status --porcelain --untracked-files=no)" ]] || fail uncommitted-agni-source
 revision="$(git -C "$here" rev-parse HEAD)"
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || fail invalid-revision
-guest_key=${GUEST_SSH_KEY:-"$HOME/.ssh/starwisp-test"}
-guest_state=${GUEST_STATE_ROOT:-"$HOME/.local/state/nix-xd/coreos"}
-guest_host=${GUEST_SSH_HOST:-127.0.0.1}
 flake="$checkout/local/fatline"
 log_dir="$(mktemp -d)"
 trap 'rm -rf -- "$log_dir"' EXIT
@@ -50,7 +37,7 @@ if sys.argv[4]: items.append(sys.argv[4])
 print(json.dumps(items,separators=(',',':')))
 PY
 )"
-  xd_make guest-app FLAKE="$flake" TARGET='#vm1-probot-guest-stage' \
+  xd_make guest-app FLAKE="$flake" TARGET="$guest_target" \
     GUEST_APP_REV="$revision" ARGS_JSON="$args" \
     GUEST_VM_INSTANCE="$guest_instance" GUEST_STATE_ROOT="$guest_state" \
     GUEST_SSH_USER="$guest_user" GUEST_SSH_PORT="$guest_port" \
