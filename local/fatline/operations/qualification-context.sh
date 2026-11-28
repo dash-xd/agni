@@ -9,7 +9,7 @@ owner_scope=${OWNER_SCOPE:-nix-xd-arm}
 machine=${MACHINE:-coreos-arm64}
 fail() { printf 'AGNI_DEPLOYMENT=blocked reason=%s\n' "$*" >&2; exit 1; }
 source "$(dirname "${BASH_SOURCE[0]}")/vm1-profile.sh"
-[[ "$provider" == podman || "$provider" == container ]] || fail unsupported-provider
+[[ "$provider" == podman ]] || fail unsupported-provider
 [[ -n "$nix_xd" && -f "$nix_xd/Makefile" ]] || fail missing-nix-xd-directory
 nix_xd="$(cd "$nix_xd" && pwd -P)"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd -P)"
