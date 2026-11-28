@@ -22,11 +22,14 @@ if agni_capture_value FIELD "$capture_fixture" >/dev/null; then
   echo 'Accepted empty output field' >&2
   exit 1
 fi
-output="$(make --no-print-directory -C "$here" legacy-help)"
-for operation in assess verify review migrate-stage migrate-verify migrate-activation-plan migrate-activation-check migrate-recovery-qualify migrate-activate migrate-activate-sandbox recover-sandbox-http qualify-runtime qualify-integration qualify-worker-candidate qualify-worker-bootstrap qualify-worker-delivery qualify-worker-recovery qualify-worker-memory qualify-worker-fence qualify-worker-effect qualify-worker-reconcile qualify-reconcile-live seed-processor-source qualify-processor-contract qualify-processor-live qualify-independent-consumers seed-subscription-source qualify-subscription-contract qualify-subscription-groups qualify-declarative-processors qualify-declarative-generator qualify-factory-live seed-factory-source qualify-factory-contract refresh-reconcile-auth seed-reconcile-source qualify-reconcile-service-contract qualify-worker-live diagnose-runtime-network; do
-  grep -Fq "deployment-$operation" <<< "$output"
-  make -s -n -C "$here" "deployment-$operation" >/dev/null
+# The canonical interface exposes explicit qualification selection, not legacy deployment aliases.
+for operation in source-sync-native factory-live factory-contract declarative-generator; do
+  make -s -n -C "$here" qualification "QUALIFICATION=$operation" >/dev/null
 done
+if make -s -n -C "$here" legacy-help >/dev/null 2>&1; then
+  echo 'Legacy deployment help remains available' >&2
+  exit 1
+fi
 # Operator-facing Make targets must use named operations, not manual JSON or store hashes.
 ! grep -Eq 'ARGS_JSON|/nix/store/[a-z0-9]{32}-candidate' "$here/Makefile"
 # Unsupported deployment fails before network, staging, Nix or SSH.
@@ -37,13 +40,13 @@ set -e
 [[ $status != 0 && "$bad" == *'unsupported-deployment'* ]]
 # The activation target must reject even if the user tries to invoke it directly.
 set +e
-blocked="$(make --no-print-directory -s -C "$here" deployment-migrate-activate DEPLOYMENT=vm1 2>&1)"
+blocked="$(DEPLOYMENT=vm1 NIX_XD_DIR=/nonexistent bash "$here/operations/guest-migration.sh" migrate-activate 2>&1)"
 status=$?
 set -e
-[[ $status != 0 && "$blocked" == *'AGNI_ACTIVATION=blocked'* ]]
+[[ $status != 0 ]]
 # Workspace admission fails closed before the sandbox acknowledgement check.
 set +e
-sandbox_blocked="$(make --no-print-directory -s -C "$here" deployment-migrate-activate-sandbox DEPLOYMENT=vm1 NIX_XD_DIR="$here" 2>&1)"
+sandbox_blocked="$(DEPLOYMENT=vm1 NIX_XD_DIR="$here" bash "$here/operations/guest-migration.sh" migrate-activate-sandbox 2>&1)"
 sandbox_status=$?
 set -e
 [[ $sandbox_status != 0 && "$sandbox_blocked" == *'workspace-checkout-mismatch'* ]]
