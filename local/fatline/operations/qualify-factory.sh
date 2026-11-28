@@ -16,7 +16,7 @@ xd_make stage CHECKOUT="$checkout" | tee "$log_dir/stage.log"
 grep -Fq "Staged $checkout at $revision" "$log_dir/stage.log" || fail staged-source-not-pinned
 if [[ "$operation" == contract ]]; then
   run_step "$log_dir/factory-contract.log" xd_make run FLAKE="$flake" TARGET='#subscription-factory-contract'
-  grep -Fxq 'AGNI_PROBOT_FACTORY_CONTRACT=passed source=${factory_revision} subscription=isolated ingress=shared production=unchanged' \
+  grep -Fxq "AGNI_PROBOT_FACTORY_CONTRACT=passed source=${factory_revision} subscription=isolated ingress=shared production=unchanged" \
     "$log_dir/factory-contract.log" || fail factory-contract-not-qualified
   echo 'AGNI_DEPLOYMENT=passed deployment=vm1 operation=qualify-factory-contract source=pinned production=unchanged'
   exit 0
@@ -26,7 +26,7 @@ if [[ "$operation" == live ]]; then
   run_step "$log_dir/factory-artifact.log" xd_make run FLAKE="$flake" TARGET='#subscription-factory-source-artifact'
   factory_artifact="$(agni_capture_value AGNI_PROBOT_FACTORY_ARTIFACT "$log_dir/factory-artifact.log")"
   [[ "$factory_artifact" =~ ^/nix/store/[a-z0-9]{32}-probot-factory20261116$ ]] || fail factory-source-artifact-not-pinned
-  grep -Fxq 'AGNI_PROBOT_FACTORY_ARTIFACT_QUALIFIED=passed revision=${factory_revision} rooted=true' \
+  grep -Fxq "AGNI_PROBOT_FACTORY_ARTIFACT_QUALIFIED=passed revision=${factory_revision} rooted=true" \
     "$log_dir/factory-artifact.log" || fail factory-source-artifact-not-qualified
   run_step "$log_dir/factory-live.log" guest qualify-worker-live factory-live "$factory_artifact"
   for marker in \
