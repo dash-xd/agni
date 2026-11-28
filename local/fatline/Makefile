@@ -49,7 +49,7 @@ native-source-sync: architecture-verify-sources
 
 qualification-check: check-architecture
 	@bash -n operations/qualification-context.sh operations/qualify-factory.sh operations/qualify-declarative.sh
-	@bash operations/test-guest-migration.sh
+	@bash operations/test-qualification-interface.sh
 
 # Cross-repository admission check. Host Git staging is explicitly transitional;
 # the only Linux action uses the generic Nix-Alpine flake runner.
