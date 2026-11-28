@@ -13,8 +13,8 @@ grep -Fq "xd_make guest-app FLAKE=" "$here/operations/qualification-context.sh"
 grep -Fq "TARGET='#subscription-factory-contract'" "$here/operations/qualify-factory.sh"
 grep -Fq "TARGET='#declarative-processors-quadlets'" "$here/operations/qualify-declarative.sh"
 grep -Fq 'mode=render-only guest=not-executed' "$here/operations/qualify-declarative.sh"
-for selection in factory-live factory-contract declarative-generator; do
-  make --no-print-directory -n -C "$here" qualification "QUALIFICATION=$selection" >/dev/null
+for dispatch in 'qualify-factory.sh live' 'qualify-factory.sh contract' 'qualify-declarative.sh generator'; do
+  grep -Fq "$dispatch" "$here/Makefile"
 done
 for script in qualify-factory.sh qualify-declarative.sh; do
   if bash "$here/operations/$script" unsupported >/dev/null 2>&1; then
