@@ -10,7 +10,7 @@
     "smoke": {
       "repository": "xd-dash/smoke",
       "branch": "v20261127-architecture-cleanup",
-      "revision": "71e30fda6155b8434074393f766f5347bf3d3f84",
+      "revision": "a9dd841d3e633503992cf8f409cd49ba4dda84d6",
       "checkout": "smoke20261127"
     }
   }
