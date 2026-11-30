@@ -34,12 +34,23 @@ echo 'AGNI_NATIVE_GRANTS=passed scope=trusted-nix-alpine access=verified'
 nix_make stage CHECKOUT="$checkout"
 nix_make stage CHECKOUT="$smoke"
 manifest="/workspaces/$checkout/local/fatline/qualification/probot-factory-ghxd-sources.json"
+mode="${GHXD_NATIVE_MODE:-source-sync}"
+case "$mode" in source-sync|live) ;; *) echo 'GHXD_NATIVE_MODE must be source-sync or live' >&2; exit 2;; esac
 log="$(mktemp)"
 trap 'rm -f -- "$log"' EXIT
-nix_make run FLAKE="$smoke" TARGET='#ghxd-native' ARGS="source-sync $manifest" 2>&1 | tee "$log"
-grep -Fxq 'SMOKE_GHXD_NATIVE=passed action=source-sync execution=nix-alpine' "$log" || {
-  echo 'AGNI_NATIVE_SOURCE_SYNC=blocked reason=missing-native-success' >&2
-  exit 1
-}
-grep -Fxq 'GHXD_WORKSPACE_SYNC=passed' "$log" || exit 1
-echo 'AGNI_NATIVE_SOURCE_SYNC=passed source=smoke-ghxd execution=nix-alpine production=unchanged'
+if [[ "$mode" == live ]]; then
+  nix_make run FLAKE="$smoke" TARGET='#ghxd-native-qualify' ARGS="$manifest" 2>&1 | tee "$log"
+  grep -Fxq 'SMOKE_GHXD_LIVE_QUALIFICATION=passed execution=nix-alpine source=exact-sha credential=sops-age writer=single' "$log" || {
+    echo 'AGNI_NATIVE_GHXD_LIVE=blocked reason=missing-live-success' >&2
+    exit 1
+  }
+  echo 'AGNI_NATIVE_GHXD_LIVE=passed owner=smoke transport=nix-xd production=unchanged'
+else
+  nix_make run FLAKE="$smoke" TARGET='#ghxd-native' ARGS="source-sync $manifest" 2>&1 | tee "$log"
+  grep -Fxq 'SMOKE_GHXD_NATIVE=passed action=source-sync execution=nix-alpine' "$log" || {
+    echo 'AGNI_NATIVE_SOURCE_SYNC=blocked reason=missing-native-success' >&2
+    exit 1
+  }
+  grep -Fxq 'GHXD_WORKSPACE_SYNC=passed' "$log" || exit 1
+  echo 'AGNI_NATIVE_SOURCE_SYNC=passed source=smoke-ghxd execution=nix-alpine production=unchanged'
+fi
