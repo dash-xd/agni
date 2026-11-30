@@ -3,15 +3,15 @@
   "sources": {
     "nix-xd": {
       "repository": "xd-dash/nix.xd",
-      "branch": "v20261129",
-      "revision": "cfb6312fbf3184393223f9d9c7fa48e18926cca2",
-      "checkout": "nix.xd20261129"
+      "branch": "reconcile/main-path-v20261130",
+      "revision": "2e10f6451a10347555668182dce91b1ef7189be2",
+      "checkout": "nix.xd20261130"
     },
     "smoke": {
       "repository": "xd-dash/smoke",
-      "branch": "v20261129",
-      "revision": "8cdf872401c4eea0378887510be47029902ce1d9",
-      "checkout": "smoke20261129"
+      "branch": "fix/ghxd-ci-contract-v20261130",
+      "revision": "b722de1aac307e3b46b8e91b769e1cb28d6fe541",
+      "checkout": "smoke20261130"
     }
   }
 }
