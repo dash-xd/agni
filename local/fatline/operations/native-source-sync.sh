@@ -43,7 +43,21 @@ log="$(mktemp)"
 trap 'rm -f -- "$log"' EXIT
 if [[ "$mode" == live ]]; then
   nix_make run FLAKE="$smoke" TARGET='#ghxd-native-qualify' ARGS="$manifest" 2>&1 | tee "$log"
-  grep -Fxq 'SMOKE_GHXD_LIVE_QUALIFICATION=passed execution=nix-alpine source=exact-sha credential=sops-age writer=single' "$log" || {
+  grep -Eq '^SMOKE_GHXD_LIVE_QUALIFICATION=passed execution=nix-alpine source=exact-sha credential=sops-age writer=single refresh=(native|external)
+    echo 'AGNI_NATIVE_GHXD_LIVE=blocked reason=missing-live-success' >&2
+    exit 1
+  }
+  echo 'AGNI_NATIVE_GHXD_LIVE=passed owner=smoke transport=nix-xd production=unchanged'
+else
+  nix_make run FLAKE="$smoke" TARGET='#ghxd-native' ARGS="source-sync $manifest" 2>&1 | tee "$log"
+  grep -Fxq 'SMOKE_GHXD_NATIVE=passed action=source-sync execution=nix-alpine' "$log" || {
+    echo 'AGNI_NATIVE_SOURCE_SYNC=blocked reason=missing-native-success' >&2
+    exit 1
+  }
+  grep -Fxq 'GHXD_WORKSPACE_SYNC=passed' "$log" || exit 1
+  echo 'AGNI_NATIVE_SOURCE_SYNC=passed source=smoke-ghxd execution=nix-alpine production=unchanged'
+fi
+ "$log" || {
     echo 'AGNI_NATIVE_GHXD_LIVE=blocked reason=missing-live-success' >&2
     exit 1
   }
