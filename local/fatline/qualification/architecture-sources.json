@@ -4,13 +4,13 @@
     "nix-xd": {
       "repository": "xd-dash/nix.xd",
       "branch": "v20261127-architecture-cleanup",
-      "revision": "848d0dcc6d7bb28335cc42313d39d186468e0152",
+      "revision": "c59ccbb469921ffc50b02fea704bfe70089b8b24",
       "checkout": "nix.xd20261127"
     },
     "smoke": {
       "repository": "xd-dash/smoke",
       "branch": "v20261127-architecture-cleanup",
-      "revision": "a9dd841d3e633503992cf8f409cd49ba4dda84d6",
+      "revision": "36ecdd0923e07695058eee7509a031032b18ae7b",
       "checkout": "smoke20261127"
     }
   }
