@@ -27,7 +27,7 @@ architecture-verify-sources:
 	@test -n "$(NIX_XD_DIR)" || { echo 'NIX_XD_DIR required' >&2; exit 2; }
 	@python3 qualification/verify-architecture-sources.py "$(NIX_XD_DIR)" "$(abspath $(NIX_XD_DIR)/../$(SMOKE_CHECKOUT))"
 
-.PHONY: native-source-sync
+.PHONY: native-source-sync native-ghxd-live
 .PHONY: architecture-qualify
 .PHONY: check-architecture qualification qualification-check
 check-architecture:
@@ -37,21 +37,26 @@ check-architecture:
 qualification:
 	@case "$(QUALIFICATION)" in \
 	  source-sync-native) $(MAKE) --no-print-directory native-source-sync ;; \
+	  ghxd-native-live) $(MAKE) --no-print-directory native-ghxd-live ;; \
 	  factory-live) bash operations/qualify-factory.sh live ;; \
 	  factory-contract) bash operations/qualify-factory.sh contract ;; \
 	  declarative-generator) bash operations/qualify-declarative.sh generator ;; \
-	  *) echo 'QUALIFICATION=source-sync-native|factory-live|factory-contract|declarative-generator required' >&2; exit 2 ;; \
+	  *) echo 'QUALIFICATION=source-sync-native|ghxd-native-live|factory-live|factory-contract|declarative-generator required' >&2; exit 2 ;; \
 	esac
 
 native-source-sync: architecture-verify-sources
 	@GHXD_NATIVE_GRANTS_ACK="$(GHXD_NATIVE_GRANTS_ACK)" SMOKE_CHECKOUT="$(SMOKE_CHECKOUT)" \
 	  bash operations/native-source-sync.sh
 
+native-ghxd-live: architecture-verify-sources
+	@GHXD_NATIVE_MODE=live GHXD_NATIVE_GRANTS_ACK="$(GHXD_NATIVE_GRANTS_ACK)" SMOKE_CHECKOUT="$(SMOKE_CHECKOUT)" \
+	  bash operations/native-source-sync.sh
+
 qualification-check: check-architecture
 	@bash -n operations/qualification-context.sh operations/qualify-factory.sh operations/qualify-declarative.sh
 	@bash operations/test-qualification-interface.sh
 
-# Cross-repository admission check. Host Git staging is explicitly transitional;
+# Cross-repository admission check. Host Git staging is a generic bootstrap import boundary;
 # the only Linux action uses the generic Nix-Alpine flake runner.
 architecture-qualify: qualification-check architecture-verify-sources
 	@test -n "$(NIX_XD_DIR)" -a -f "$(NIX_XD_DIR)/Makefile" || { echo 'NIX_XD_DIR required' >&2; exit 2; }
