@@ -1,135 +1,78 @@
-# Agni / Fatline composition authority — v20261115
+# Agni / Fatline composition authority — consolidated
 
-Status: **migration candidate**, not live qualification or activation approval.
-Selected from the earlier qualified branch
-`cal/0.20261114.12-factory-live`. Zero-version CalVer branches may change
-interfaces without compatibility. Runtime actions use immutable exact SHAs.
+Status: **canonical ownership contract** for the architecture-cleanup candidate.
+This document does not itself approve CoreOS activation or production promotion.
+Runtime actions use immutable exact SHAs.
 
 ## One composition authority
 
-`macOS bootstrap -> nix.xd provider/transport -> Nix-Alpine pinned Agni flake
--> Smoke composed executable -> Agni guest plan -> CoreOS systemd/Podman`.
+`macOS bootstrap -> nix.xd provider/transport -> Nix-Alpine pinned Agni/Smoke
+flake -> Agni guest plan -> CoreOS systemd/Podman`.
 
-Agni owns the machine/provider **topology**, Quadlet generation, role
-dependencies, service ACLs, credential-mount contracts, and qualification
-acceptance criteria for Fatline, Farcaster and Shoal. nix.xd must not
-implement Agni's placements or application lifecycle in parallel. Smoke
-owns GHXD and reusable Go action composition. Probot owns execution
-fences, subscription semantics and webhook behavior.
+Agni owns VM identity and topology, CoreOS boot/service composition, Quadlets,
+service ACLs, credential-mount contracts, application placement and
+qualification acceptance. nix.xd owns generic execution, stores, grants,
+logging and guest transport. Smoke owns GHXD credential/source behavior and
+reusable Go workflow composition. Application packages own execution semantics.
 
-An Agni flake selects exact Smoke/Probot source revisions and calls
-reusable executables. A Makefile exposes stable names that select Nix
-apps; it must not become a second stateful orchestrator. Prefer one generic
-`make qualification QUALIFICATION=<name>` entrypoint, with thin
-`check-deployment`, `deployment-...` compatibility aliases only until
-their callers are removed.
+An operation's policy and pass/fail contract belong to its owning repository;
+using nix.xd transport does not transfer application ownership to nix.xd.
 
-## Canonical candidate contract
+## Canonical interfaces
 
-- **Source selection:** exact SHA (not mutable branch) and clean checkout.
-  Nix-Alpine receives an immutable generation. Source seeding belongs
-  to Smoke GHXD, with nix.xd providing generic transport only.
-- **Build:** Nix flake owns its packages, derivations and environment.
-  Bundle paths and source revision markers are verified structurally;
-  only one machine-readable artifact-path record per key.
-- **Deployment:** Agni's guest app validates source identity, rootless
-  user, read-only host store mount, VM-local state and native
-  systemd/Quadlet generator. No inline secrets.
-- **Qualification:** static check, dependency closure, real isolated
-  Redis/Skymill/Probot execution, fault/recovery, systemd lifecycle,
-  explicit activation decision. Each gate has an exact pass/fail marker
-  and source revision and must check unchanged baseline service IDs.
-- **Cleanup:** all candidate processes, credentials and temporary
-  files removed on either success or failure; no production failover
-  or migration rollback requirements for the disposable Mac sandbox.
+- Source selection uses exact 40-hex SHAs and clean immutable generations.
+  Smoke GHXD owns authenticated source materialization; nix.xd only supplies
+  generic grants and execution.
+- Agni flakes own packages, derivations, topology and guest plans.
+- `make qualification QUALIFICATION=<gate>` selects Agni-owned qualification
+  policy. Do not recreate a catalog of host dispatch wrappers.
+- Generic guest execution goes through nix.xd `guest-app`; Agni validates VM
+  identity, service state and application-specific acceptance.
+- Secrets remain runtime grants/VM state, never Nix derivation inputs or outputs.
+- The macOS qualification environment is disposable; do not add migration,
+  failover or backwards-compatibility machinery solely to preserve old sandbox
+  interfaces.
 
-## Qualification semantics
+## Removed interfaces
 
-The previously passed CoreOS generator dry-run proved four inert
-subscription .container units plus a shared .network are loadable and
-do not alter the original five VM1 systemd invocations. The pinned Probot
-factory Node qualification passed 9/9. Those are **not** proof of live
-two-subscription execution or independently supervised service restart.
+Application host-actions are prohibited. The monolithic
+`operations/guest-migration.sh`, nix.xd `project-host-run`, Smoke's host
+GHXD operator/actions, and application-specific nix.xd Fatline/Shoal modules
+have been retired. They must not return as compatibility paths. Archived code
+may be consulted to rewrite a required behavior in its proper owner, but its
+old calling convention is not an interface.
 
-The current live `factory-live` gate is pending. Do not mark it passed
-until actual CoreOS evidence contains both normal factory and recovery
-markers, a zero exit code, cleaned candidate and unchanged VM1 service
-InvocationIDs.
+## GHXD boundary
 
-Next, independently supervised systemd/Quadlet processors with disposable
-state must pass SIGKILL/restart, pending Redis Streams reclamation,
-idempotent effects and recovery while the unaffected subscription runs.
-Only then may an Agni-specific activation target be considered.
+Agni selects the exact Smoke revision and source manifest. It does not implement
+OAuth, SOPS+age refresh, worktree seeding or credential mutation.
 
-## Explicit drift and retirement list
+Smoke's `#ghxd-native` executes inside the authorized Nix-Alpine owner.
+Smoke's `#ghxd-native-qualify` owns authenticated refresh/source acceptance.
+nix.xd owns grant isolation, owner lifecycle and teardown around that harness.
+A static architecture pass is not live GHXD acceptance.
 
-1. `operations/guest-migration.sh` is a 400-line host Bash dispatcher
-   directly running `make` and `nix.xd project-host-run`. Its
-   `seed-*-source` actions depend on Smoke's host Podman operator.
-   **Transitional**, not canonical.
-2. The giant `deployment-*` Makefile target catalog duplicates
-   a generic Nix application selection interface. Keep previously
-   passed gate names for evidence; new gates should use the
-   `qualification` parameterized entrypoint. Do not add another
-   application-specific operation to nix.xd.
-3. `migrate-*`, rollback, recovery and compatibility snapshots remain
-   historical sandbox tooling. Do not expand or gate new disposable
-   Fatline candidates on those operations. Retire after explicit
-   caller inventory.
-4. Former one-off `processor`, `subscription`, and `factory`
-   source artifact programs overlap. Consolidate them into a
-   declarative source lock / single reusable Smoke materialization
-   workflow **after** the live factory gate. Avoid another generation
-   of literal-string validations.
-5. The underlying CoreOS Starwisp service binding must be tied to
-   immutable placement/VM identity if the topology is promoted; a
-   static Shoal plan alone does not establish the running VM's identity.
+The writable GHXD secret grant gives the trusted Nix-Alpine owner explicit
+credential authority. Do not add a second host writer or broad Podman socket.
 
-## Full cutover acceptance
+## Qualification discipline
 
-Do **not** report a completed architectural cleanup merely because a
-static contract check passes. Required live evidence:
-- Smoke GHXD can refresh and seed pinned sources using only the
-  Nix-Alpine authority and pregranted volumes; macOS does not perform
-  recurring GHXD Podman orchestration.
-- nix.xd generic store/mounter/transport/rootless-UID and VM guest
-  qualification pass, with a fully disposable host cleanup path.
-- no new host-action/application-specific nix.xd callers; all active
-  ones migrated and retired, or listed as outstanding blockers.
-- final Fatline live factory + isolated OS process lifecycle gate pass.
+Each gate has an exact source pin, stable result marker, meaningful negative
+case, bounded side effects and cleanup evidence. A marker is not a pass unless
+the command exits zero. Previously passed application gates are independent of
+this architecture consolidation and are rerun only when their accepted
+interface or fixture changes.
 
-Run `make -C local/fatline check-architecture` for the static policy check,
-then `make -C local/fatline qualification QUALIFICATION=factory-live ...`
-for the next **real** Fatline runtime gate. They are distinct.
-
-## Native Smoke GHXD migration candidate
-
-`qualification QUALIFICATION=source-sync-native` is now an opt-in test that
-uses generic nix.xd `stage` and `run` to invoke
-`smoke20261115#ghxd-native` from inside Nix-Alpine. It validates the
-source manifest already staged at
-`/workspaces/<agni>/local/fatline/qualification/probot-factory-ghxd-sources.json`,
-then requires the native Smoke source-sync and workspace-generation markers.
-It is **not** a new nix.xd application-specific operation.
-
-The selected Nix-Alpine owner must have the explicit native GHXD grants from
-`nix.xd/examples/ghxd-native-grants.json` attached at its original Podman
-bootstrap. This exposes writable GHXD credentials to the trusted Nix-Alpine
-owner rather than a dedicated sibling container. To opt in, set
-`GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER`. The acknowledgment denotes
-acceptance of that security boundary; it does not provision mounts or bypass
-permission checks. The old host operator remains a recognized exception
-until the new native gate passes on a disposable owner.
-
-This migration is separable from the last known `factory-live` candidate,
-which is still unqualified. First qualify native mounts/source synchronization,
-then the current real Redis/Skymill/Probot gate, then process supervision.
+CoreOS activation and production promotion remain separate Agni decisions.
+Architecture consolidation must not silently activate services.
 
 ## Exact architecture source lock
 
-The cross-repository architecture test is pinned by
-`local/fatline/qualification/architecture-sources.json`. Do not substitute
-the latest moving branch head after a qualification. Update the lock in a
-new CalVer candidate, then rerun `architecture-verify-sources`,
-`architecture-qualify` and the affected live gate. This guards against
-silent interface drift when entering a new chat session or workspace.
+`local/fatline/qualification/architecture-sources.json` pins the nix.xd and
+Smoke candidates consumed by the cross-repository architecture test. Do not
+substitute moving branch heads after qualification. Update the lock whenever
+either candidate SHA changes and rerun the architecture/static gates.
+
+host-actions are prohibited. Restoration of a host-action wrapper, monolithic
+migration dispatcher, legacy GHXD caller, or application-specific nix.xd
+surface is an architecture failure.
