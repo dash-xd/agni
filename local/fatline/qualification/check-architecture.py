@@ -17,8 +17,8 @@ def check(value, reason):
     if not value:
         raise SystemExit(f"AGNI_ARCHITECTURE_CHECK=failed reason={reason}")
 
-check("Nix-Alpine pinned Agni flake" in policy, "missing-execution-policy")
-check("host Podman operator" in policy, "historical-host-boundary-not-documented")
+check("Nix-Alpine pinned Agni/Smoke" in policy, "missing-execution-policy")
+check("host-actions are prohibited" in policy, "retired-host-boundary-not-prohibited")
 check("application-specific nix.xd" in policy, "nix-owner-boundary-missing")
 check("make qualification QUALIFICATION=" in policy, "missing-canonical-entry")
 check("qualification:" in make, "no-qualification-entry")
@@ -47,7 +47,7 @@ else:
     check("include operations/deployment-compat.mk" not in make,
           "orphaned-deployment-compat-include")
 native = (fatline / "operations/native-source-sync.sh").read_text()
-check("source-sync-native" in make, "native-ghxd-not-selectable")
+check("source-sync-native" in make and "ghxd-native-live" in make, "native-ghxd-not-selectable")
 check("TARGET='#ghxd-native'" in native, "native-ghxd-not-running-in-nix-alpine")
 check("GHXD_NATIVE_GRANTS_ACK" in native, "unapproved-ghxd-secret-grants")
 check('nix_make grants-plan GRANTS_FILE="$grants"' in native,
@@ -55,6 +55,8 @@ check('nix_make grants-plan GRANTS_FILE="$grants"' in native,
 check('nix_make grants-verify GRANTS_FILE="$grants"' in native,
       "native-ghxd-must-check-live-grants")
 check("AGNI_NATIVE_SOURCE_SYNC=passed" in native, "native-ghxd-result-not-contractual")
+check("TARGET='#ghxd-native-qualify'" in native and "AGNI_NATIVE_GHXD_LIVE=passed" in native,
+      "native-ghxd-live-not-contractual")
 check("podman " not in native, "agni-reintroduced-host-podman-orchestration")
 check("guest qualify-worker-live factory-live" in (fatline / "operations/qualify-factory.sh").read_text(), "factory-gate-not-from-agni")
 check("xd_make guest-app FLAKE=" in host, "guest-not-generic-transport")
