@@ -100,6 +100,6 @@ for phrase in ("Deny old idioms", "Ordered gates", "source-sync-native",
     check(phrase in canonical, "missing-canonical-contract-" + phrase.replace(" ", "-"))
 check("qualification/CANONICAL-ARCHITECTURE.md" in agents,
       "agent-contract-not-linked")
-check("Do not add new" in agents and "quarantined exceptions" in agents,
+check("Do not add new" in agents and "must not be restored" in agents,
       "legacy-route-not-banned")
 print("AGNI_ARCHITECTURE_CHECK=passed composition=agni transport=nix-xd tools=smoke legacy_host=removed production=unchanged")
