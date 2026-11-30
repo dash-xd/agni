@@ -1,6 +1,6 @@
 # Agni and Fatline canonical composition contract (2026-11-16)
 
-Status: normative design and migration plan, **not a live-pass statement**. Read this together with `architecture-v20261115.md` and `architecture-sources.json`.
+Status: normative consolidated design, **not a live-pass statement**. Read this together with `architecture-v20261115.md` and `architecture-sources.json`.
 
 ## Source of truth and separation
 
@@ -29,9 +29,9 @@ Canonical path: **Mac bootstrap -> nix.xd Nix-Alpine runner -> pinned Agni flake
 
 Each gate requires exact SHA pins, explicit test environment, side-effect scope, negative tests, stable pass/fail marker, exit code, stdout+stderr, artifact paths and cleanup. An earlier pass does not automatically certify a changed contract.
 
-## Native GHXD transition
+## Native GHXD acceptance
 
-`QUALIFICATION=source-sync-native` selects the candidate Smoke `#ghxd-native` via nix.xd's generic runner. The original selected Nix-Alpine owner must have been bootstrapped with `examples/ghxd-native-grants.json`; `grants-verify` must pass before auth or source actions. `GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER` acknowledges the larger writable secret trust boundary. It does **not** grant access. The host adapter was removed in the architecture-cleanup candidate. Native refresh and source synchronization still require observed live acceptance; no second credential writer may be introduced.
+`QUALIFICATION=source-sync-native` selects Smoke `#ghxd-native` for source-only verification. `QUALIFICATION=ghxd-native-live` selects Smoke `#ghxd-native-qualify` for authenticated refresh/source acceptance via nix.xd's generic runner. The original selected Nix-Alpine owner must have been bootstrapped with `examples/ghxd-native-grants.json`; `grants-verify` must pass before auth or source actions. `GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER` acknowledges the larger writable secret trust boundary. It does **not** grant access. The host adapter was removed in the architecture-cleanup candidate. Native refresh and source synchronization still require observed live acceptance; no second credential writer may be introduced.
 
 Do not reintroduce the retired guest-migration dispatcher to work around a missing grant. Fix provider/transport in nix.xd, GHXD workflow in Smoke or application acceptance in Agni as appropriate.
 
