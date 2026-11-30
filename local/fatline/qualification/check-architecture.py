@@ -54,6 +54,8 @@ check('nix_make grants-plan GRANTS_FILE="$grants"' in native,
       "native-ghxd-grants-not-planned")
 check('nix_make grants-verify GRANTS_FILE="$grants"' in native,
       "native-ghxd-must-check-live-grants")
+check('nix_make grants-selected-secret-denial GRANTS_FILE="$grants"' in native,
+      "native-ghxd-live-must-prove-secret-denial")
 check("AGNI_NATIVE_SOURCE_SYNC=passed" in native, "native-ghxd-result-not-contractual")
 check("TARGET='#ghxd-native-qualify'" in native and "AGNI_NATIVE_GHXD_LIVE=passed" in native,
       "native-ghxd-live-not-contractual")
