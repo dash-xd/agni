@@ -30,6 +30,9 @@ grants="$nix_xd/examples/ghxd-native-grants.json"
 }
 nix_make grants-plan GRANTS_FILE="$grants"
 nix_make grants-verify GRANTS_FILE="$grants"
+if [[ "${GHXD_NATIVE_MODE:-source-sync}" == live ]]; then
+  nix_make grants-selected-secret-denial GRANTS_FILE="$grants"
+fi
 echo 'AGNI_NATIVE_GRANTS=passed scope=trusted-nix-alpine access=verified'
 nix_make stage CHECKOUT="$checkout"
 nix_make stage CHECKOUT="$smoke"
