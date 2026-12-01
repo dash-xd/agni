@@ -350,6 +350,13 @@
             inherit pkgs;
             inherit (config) images scope skymillStream transports;
           };
+          # Provider-neutral, non-activating Farcaster composition inventory.
+          # This is a buildable contract, not an ISO or deployed service bundle.
+          farcaster-fatline-plan =
+            let plan = import ./farcaster-plan.nix { };
+            in assert plan.activation.allowed == false;
+               assert builtins.elem "squid" plan.requiredServices;
+               pkgs.writeText "agni-farcaster-fatline-plan.json" (builtins.toJSON plan);
           # Disposable structural fixture: mixed transport without changing production defaults.
           deployment-mixed = let config = import ./composition-config.nix; in import ./deployment.nix {
             inherit pkgs;
