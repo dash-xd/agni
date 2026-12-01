@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "nix-alpine-runtime": "nix-alpine-runtime"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "narHash": "sha256-zp8ToDMnqZcu4o4IH9pdwXFXGp7yLm/M0dEnNWnyd7I=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "fe13242281a67641c0102cdb1087f0ebe586c7df",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "ref": "nixos-unstable",
+        "type": "github"
+      }
+    },
+    "nix-alpine-runtime": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794363319,
+        "narHash": "sha256-wTKdLj0kqLauyQ4FlXdKv2bwdk8swMLNuRvh5uGS25c=",
+        "owner": "xd-dash",
+        "repo": "nix.xd",
+        "rev": "ccb21c8f6e1defacc7da7989ba6ac8b7985d53a1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "xd-dash",
+        "repo": "nix.xd",
+        "rev": "ccb21c8f6e1defacc7da7989ba6ac8b7985d53a1",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

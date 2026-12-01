@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "scope": "probot-processor-subscriber-qualification",
+  "sources": {
+    "probot-runtime": {
+      "repository": "xd-dash/probot-runtime",
+      "revision": "2fd46a6a8730ea153346cbc113d7677ef5ad18cf",
+      "checkout": "probot-runtime20261114"
+    }
+  }
+}

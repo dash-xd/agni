@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "sources": {
+    "nix-xd": {
+      "repository": "xd-dash/nix.xd",
+      "branch": "reconcile/main-path-v20261130",
+      "revision": "119907452fed80ae3b0028a441340082ae8666e3",
+      "checkout": "nix.xd20261130"
+    },
+    "smoke": {
+      "repository": "xd-dash/smoke",
+      "branch": "fix/ghxd-ci-contract-v20261130",
+      "revision": "0f5ca1f176b8aa398ee0cb216aa6ac17553a5021",
+      "checkout": "smoke20261130"
+    }
+  }
+}
