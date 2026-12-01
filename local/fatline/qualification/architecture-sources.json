@@ -4,7 +4,7 @@
     "nix-xd": {
       "repository": "xd-dash/nix.xd",
       "branch": "reconcile/main-path-v20261130",
-      "revision": "2e10f6451a10347555668182dce91b1ef7189be2",
+      "revision": "119907452fed80ae3b0028a441340082ae8666e3",
       "checkout": "nix.xd20261130"
     },
     "smoke": {
