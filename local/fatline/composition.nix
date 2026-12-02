@@ -129,6 +129,37 @@ let
     [Install]
     WantedBy=default.target
   '';
+  squidConf = ''
+    http_port 3128
+    cache deny all
+    access_log stdio:/dev/stdout
+    cache_log /dev/stderr
+    acl all src all
+    http_access deny all
+  '';
+  squidUnit = ''
+    [Unit]
+    Description=Fatline Squid egress proxy
+
+    [Container]
+    Image=${requireLocalImage "squid" images.squid}
+    Pull=never
+    ContainerName=fatline-squid
+    Network=fatline.network
+    NetworkAlias=squid
+    ReadOnly=true
+    Tmpfs=/var/cache/squid:rw,noexec,nosuid,size=8m
+    Tmpfs=/var/log/squid:rw,noexec,nosuid,size=2m
+    Volume=%h/.config/fatline/squid/squid.conf:/etc/squid/squid.conf:ro
+    NoNewPrivileges=true
+    DropCapability=all
+
+    [Service]
+    Restart=always
+
+    [Install]
+    WantedBy=default.target
+  '';
 in assert validScope; assert validMemory; pkgs.runCommand "fatline-quadlet-composition" { } ''
   mkdir -p "$out/quadlets" "$out/config" "$out/metadata"
   cat > "$out/metadata/components.json" <<'EOF'
@@ -152,8 +183,14 @@ EOF
   cat > "$out/quadlets/fatline-skymill.container" <<'EOF'
 ${service "skymill" images.skymill}
 EOF
+  cat > "$out/quadlets/fatline-squid.container" <<'EOF'
+${squidUnit}
+EOF
   cat > "$out/config/redis.conf" <<'EOF'
 ${redisConf}
+EOF
+  cat > "$out/config/squid.conf" <<'EOF'
+${squidConf}
 EOF
   grep -qx 'Pull=never' "$out/quadlets/fatline-redis.container"
   grep -q 'proxy_pass redis_socket;' "$out/config/nginx.conf"
@@ -176,4 +213,8 @@ EOF
   grep -qx 'Environment=LOGMA_BIND_ADDR=0.0.0.0' "$out/quadlets/fatline-logma.container"
   grep -qx 'Environment=REDIS_URI=redis-proxy:6379' "$out/quadlets/fatline-logma.container"
   grep -qx 'Environment=REDIS_URL=redis://redis-proxy:6379' "$out/quadlets/fatline-skymill.container"
+  grep -qx 'Pull=never' "$out/quadlets/fatline-squid.container"
+  grep -qx 'Network=fatline.network' "$out/quadlets/fatline-squid.container"
+  grep -qx 'ReadOnly=true' "$out/quadlets/fatline-squid.container"
+  grep -qx 'http_access deny all' "$out/config/squid.conf"
 ''

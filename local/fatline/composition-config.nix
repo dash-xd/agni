@@ -13,5 +13,6 @@
     nginx = "localhost/fatline/nginx:2026.10.21";
     logma = "localhost/fatline/logma:2026.10.21";
     skymill = "localhost/fatline/skymill:2026.10.21";
+    squid = "localhost/fatline/squid:2026.10.21";
   };
 }
