@@ -16,3 +16,20 @@
 Required gates: `make -C local/fatline qualification-check`, cross-repo `architecture-qualify` with exact source-lock checks, then the selected live gate on the actual CoreOS VM. GHXD-native secret grants require separate explicit trust acknowledgment, mount verification and independent credential-refresh validation. Never claim completion before observed evidence.
 
 For a design conflict, follow the canonical contract rather than copying legacy code; change the policy and executable guard in the same reviewed commit if intentionally changing architecture.
+
+
+## Qualification layering and credential boundary (v20261202)
+
+Agni owns service topology and lifecycle contracts for nginx, Redis, Logma, Skymill and Squid. Its qualification layers are:
+
+1. static composition and Quadlet rendering;
+2. non-CoreOS systemd/Quadlet validation, including ordering and dependency checks;
+3. explicit CoreOS VM boot and service-lifecycle qualification.
+
+A static result never implies CoreOS activation. The VM gate must observe the selected guest boot, systemd units, readiness, restart behavior and cleanup.
+
+Smoke owns Fatline behavior and Logmash observation. nix.xd owns generic Nix-Alpine execution, stores, grants and guest transport. Agni must not implement GHXD authentication, SOPS/age credential storage, generic source staging or generic Nix orchestration.
+
+Repository secrets supplied by Huram are the operational credential source. SOPS/age may be used by Smoke as an optional compatibility qualification, but Agni must not own or generate that credential flow.
+
+The operations/guest-migration.sh and other host-dispatch compatibility paths remain quarantined until their native replacements are qualified. Do not extend them or use them as examples for new work; remove them after the corresponding native gates pass.
