@@ -59,3 +59,20 @@ Agni MUST NOT embed or default organization-specific secrets or business deploym
 Smoke MUST NOT embed those values either.
 
 Huram is the authority for injecting them at orchestration time.
+
+
+## Service qualification ladder
+
+Agni's composition primitive must support three independently reportable levels:
+
+    render Butane/Quadlet units
+            ↓
+    validate systemd/Quadlet ordering without CoreOS
+            ↓
+    boot and qualify the CoreOS VM
+
+The first two levels are static/non-CoreOS gates. The third is an explicit VM gate and requires observed guest evidence. Agni should expose these through its existing qualification selector rather than creating a second orchestration language.
+
+The service topology currently includes nginx, Redis, Logma, Skymill and Squid. Service policy, networks, volumes, readiness and ordering belong here. Smoke's Logmash remains the observer for application lifecycle behavior; Agni only verifies that the deployed topology can host that behavior.
+
+Huram supplies exact source SHAs, credentials and qualification inputs. Agni must remain free of organization-specific credential persistence and must not make SOPS/age an implicit dependency.
