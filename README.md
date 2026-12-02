@@ -29,3 +29,10 @@ Then select `QUALIFICATION=source-sync-native` with
 `GHXD_NATIVE_GRANTS_ACK=TRUST-NIX-ALPINE-OWNER`. This broadens the trusted
 owner's access to the GHXD secret volume; keep the old GHXD host dispatcher
 until the live source-sync and credential tests pass.
+
+## Current CalVer Fatline baseline
+
+The active Fatline topology baseline is `cal/0.20261202.0`. Agni renders the static
+CoreOS/Quadlet composition for Redis, nginx, Logma, Skymill, and Squid. Smoke owns
+application behavior and Logmash observation; nix.xd owns the Nix-Alpine execution
+substrate. This branch's static gate does not activate a CoreOS guest.
