@@ -1,0 +1,107 @@
+{
+  description = "Agni service-composition profiles consumed by Nix-Alpine";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.nix-alpine.url = "github:dash-xd/nix-alpine/80a2821b7571edd09507f9b4349e2f1ed3daf900";
+
+  outputs = { self, nixpkgs, nix-alpine }:
+    let
+      systems = [ "x86_64-linux" "aarch64-linux" ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
+      mkKernel = system: import "${nix-alpine}/lib/composition.nix" { lib = nixpkgs.lib; };
+
+      mkDomain = kernel: name: services: kernel.mkComponent {
+        inherit name services;
+        repository = "agni/local/composition";
+        revision = "self";
+        outputs = [ "quadlet" "qualification" ];
+      };
+
+      profiles = kernel: let
+        redis = mkDomain kernel "redis" { redis = { image = "redis#image"; archive = ".artifacts/archives/redis.tar.gz"; }; };
+        logma = mkDomain kernel "logma" { logma = { image = "logma#image"; archive = ".artifacts/archives/logma.tar.gz"; requires = [ "redis" ]; }; };
+        skymill = mkDomain kernel "skymill" { skymill = { image = "skymill#image"; archive = ".artifacts/archives/skymill.tar.gz"; requires = [ "logma" ]; }; };
+        nginx = mkDomain kernel "nginx" { nginx = { image = "nginx#image"; archive = ".artifacts/archives/nginx.tar.gz"; requires = [ "redis" ]; }; };
+        squid = mkDomain kernel "squid" { squid = { image = "squid#image"; archive = ".artifacts/archives/squid.tar.gz"; requires = [ "nginx" ]; }; };
+      in rec {
+        logma = kernel.mkProfile {
+          name = "logma";
+          components = [ redis logma ];
+          policies = [ "logmash-observation" ];
+        };
+        logma-skymill = kernel.mkProfile {
+          name = "logma-skymill";
+          parent = logma;
+          components = [ skymill ];
+          policies = [ "stream-settlement" ];
+        };
+        fatline = kernel.mkProfile {
+          name = "fatline";
+          parent = logma-skymill;
+          components = [ nginx ];
+          policies = [ "fatline-network" ];
+        };
+        farcaster-candidate = kernel.mkProfile {
+          name = "farcaster-candidate";
+          parent = fatline;
+          components = [ squid ];
+          policies = [ "squid-deny-by-default" "candidate-egress" ];
+        };
+      };
+
+      mkOutputs = system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          kernel = mkKernel system;
+          profileSet = profiles kernel;
+          qualification = import "${nix-alpine}/lib/qualification.nix" { inherit pkgs; };
+          fatlineConfig = import ../fatline/composition-config.nix;
+          renderTopology = profileName: profile:
+            import ../fatline/composition.nix {
+              inherit pkgs;
+              profile = profileName;
+              lib = pkgs.lib;
+              config = fatlineConfig;
+              components = fatlineConfig.images;
+              enabled = map (component: component.name) profile.components;
+            };
+          outputFor = profileName: profile:
+            let
+              manifest = pkgs.writeText "${profileName}-manifest.json"
+                (builtins.toJSON (kernel.mkManifest { inherit profile system; }));
+              oci = pkgs.writeText "${profileName}-oci.json"
+                (builtins.toJSON {
+                  schema = 1;
+                  profile = profileName;
+                  runtime_engine = "podman";
+                  services = (kernel.mkManifest { inherit profile system; }).services;
+                  archives = map (service: service.archive) (kernel.mkManifest { inherit profile system; }).services;
+                  image_bytes = "provided-by-component-flakes";
+                });
+              topology = renderTopology profileName profile;
+              static = pkgs.writeShellApplication {
+                name = "agni-${profileName}-static";
+                runtimeInputs = [ pkgs.coreutils ];
+                text = ''
+                  test -s ${manifest}
+                  test -d ${topology}/quadlets
+                  echo "AGNI_PROFILE_STATIC=passed profile=${profileName} topology=${topology}"
+                '';
+              };
+              runtime = pkgs.writeShellApplication {
+                name = "agni-${profileName}-runtime";
+                runtimeInputs = [ pkgs.bash pkgs.coreutils pkgs.podman pkgs.python3 ];
+                text = ''
+                  exec ${pkgs.bash}/bin/bash ${./profile-runtime.sh} ${manifest}
+                '';
+              };
+            in qualification {
+              inherit profileName manifest static oci;
+              inherit runtime;
+            };
+        in nixpkgs.lib.foldl' (result: name: result // outputFor name profileSet.${name}) {}
+          (builtins.attrNames profileSet);
+    in {
+      packages = forAllSystems mkOutputs;
+    };
+}
