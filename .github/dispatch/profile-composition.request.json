@@ -1,6 +1,7 @@
 {
   "schema": 1,
   "execute": true,
+  "attempt": 3,
   "profile": "fatline",
   "nix_alpine_sha": "33f37348d923b9817dad6cf1715b8da5a11dd16b",
   "agni_sha": "6cd7e5377d4f63f81f3ae8f2bdbcf9205172f6d4",
