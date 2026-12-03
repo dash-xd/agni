@@ -1,9 +1,11 @@
-{ pkgs, lib, config, components ? config.images }:
+{ pkgs, lib, config, components ? config.images, profile ? "fatline", enabled ? [ "redis" "nginx" "logma" "skymill" "squid" ] }:
 let
   inherit (config) redis scope skymillStream;
   # Composition consumes caller-selected image references; Agni owns topology.
   # The defaults remain reserved placeholders until release-ledger verification.
   images = components;
+  has = name: lib.elem name enabled;
+  useProxy = has "nginx";
   validScope = assert lib.assertMsg (builtins.match "[A-Za-z0-9_.-]+" scope != null) "Fatline scope must be one non-empty Redis name segment";
     assert lib.assertMsg (skymillStream == "${scope}:skymill:stream:github.webhooks") "Skymill stream must use the configured Fatline scope"; true;
   validMemory = assert lib.assertMsg (redis.memoryMiB == 40) "Only the 40 MiB Redis profile is qualified"; true;
@@ -25,9 +27,9 @@ let
     image;
   service = name: image: ''
     [Unit]
-    Description=Fatline ${name}
-    Requires=fatline-nginx.service
-    After=fatline-nginx.service
+    Description=${profile} ${name}
+    Requires=${if useProxy then "fatline-nginx.service" else "fatline-redis.service"}
+    After=${if useProxy then "fatline-nginx.service" else "fatline-redis.service"}
     ConditionPathExists=%h/.config/fatline/${name}.env
 
     [Container]
@@ -37,7 +39,7 @@ let
     Network=fatline.network
     EnvironmentFile=%h/.config/fatline/${name}.env
     Environment=FATLINE_SCOPE=${scope}
-    ${if name == "logma" then "Environment=LOGMA_BIND_ADDR=0.0.0.0\nEnvironment=REDIS_NETWORK=tcp\nEnvironment=REDIS_URI=redis-proxy:6379" else "Environment=REDIS_URL=redis://redis-proxy:6379"}
+    ${if name == "logma" then "Environment=LOGMA_BIND_ADDR=0.0.0.0\nEnvironment=REDIS_NETWORK=tcp\nEnvironment=REDIS_URI=${if useProxy then "redis-proxy:6379" else "redis:6379"}" else "Environment=REDIS_URL=redis://${if useProxy then "redis-proxy" else "redis"}:6379"}
     ${if name == "skymill" then "Environment=SKYMILL_SCOPED_PROVIDER=true\nEnvironment=SKYMILL_STREAM=${skymillStream}" else ""}
 
     [Service]
@@ -93,7 +95,7 @@ let
     Internal=true
   '';
   redisConf = ''
-    port 0
+    port ${if useProxy then "0" else "6379"}
     unixsocket /run/redis/redis.sock
     unixsocketperm 770
     save ""
@@ -112,7 +114,7 @@ let
     Image=${requireRedisImage images.redis}
     Pull=never
     ContainerName=fatline-redis
-    Network=none
+    Network=${if useProxy then "none" else "fatline.network"}
     ReadOnly=true
     Volume=%h/.config/fatline/redis/redis.conf:/etc/redis/redis.conf:ro
     Volume=%h/.config/fatline/redis/users.acl:/etc/redis/users.acl:ro
@@ -160,14 +162,17 @@ let
     [Install]
     WantedBy=default.target
   '';
-in assert validScope; assert validMemory; pkgs.runCommand "fatline-quadlet-composition" { } ''
+in assert validScope; assert validMemory; pkgs.runCommand "${profile}-quadlet-composition" { } ''
   mkdir -p "$out/quadlets" "$out/config" "$out/metadata"
   cat > "$out/metadata/components.json" <<'EOF'
-${builtins.toJSON (images // { inherit scope skymillStream; })}
+${builtins.toJSON (images // { inherit scope skymillStream profile enabled; })}
 EOF
+${if has "redis" then ''
   cat > "$out/quadlets/fatline-redis.container" <<'EOF'
 ${redisUnit}
 EOF
+'' else ""}
+${if has "nginx" then ''
   cat > "$out/quadlets/fatline-nginx.container" <<'EOF'
 ${nginxUnit}
 EOF
@@ -177,44 +182,79 @@ EOF
   cat > "$out/config/nginx.conf" <<'EOF'
 ${nginxConf}
 EOF
+'' else if has "redis" then ''
+  cat > "$out/quadlets/fatline.network" <<'EOF'
+${networkUnit}
+EOF
+'' else ""}
+${if has "logma" then ''
   cat > "$out/quadlets/fatline-logma.container" <<'EOF'
 ${service "logma" images.logma}
 EOF
+'' else ""}
+${if has "skymill" then ''
   cat > "$out/quadlets/fatline-skymill.container" <<'EOF'
 ${service "skymill" images.skymill}
 EOF
+'' else ""}
+${if has "squid" then ''
   cat > "$out/quadlets/fatline-squid.container" <<'EOF'
 ${squidUnit}
 EOF
+'' else ""}
+${if has "redis" then ''
   cat > "$out/config/redis.conf" <<'EOF'
 ${redisConf}
 EOF
+'' else ""}
+${if has "squid" then ''
   cat > "$out/config/squid.conf" <<'EOF'
 ${squidConf}
 EOF
+'' else ""}
+${if has "redis" then ''
   grep -qx 'Pull=never' "$out/quadlets/fatline-redis.container"
+'' else ""}
+${if has "nginx" then ''
   grep -q 'proxy_pass redis_socket;' "$out/config/nginx.conf"
   grep -qx 'Internal=true' "$out/quadlets/fatline.network"
   grep -qx 'port 0' "$out/config/redis.conf"
+'' else if has "redis" then ''
+  grep -qx 'Internal=true' "$out/quadlets/fatline.network"
+  grep -qx 'port 6379' "$out/config/redis.conf"
+'' else ""}
+${if has "redis" then ''
   grep -qx 'maxmemory 40mb' "$out/config/redis.conf"
   grep -qx 'maxmemory-policy noeviction' "$out/config/redis.conf"
   grep -qx 'aclfile /etc/redis/users.acl' "$out/config/redis.conf"
-  for provider in logma skymill; do
+'' else ""}
+${lib.concatStringsSep "\n" (map (provider:
+  if has provider then ''
     grep -qx 'Pull=never' "$out/quadlets/fatline-$provider.container"
     ! grep -q 'Volume=.*fatline/redis' "$out/quadlets/fatline-$provider.container"
     grep -qx 'Network=fatline.network' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'Requires=fatline-nginx.service' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'After=fatline-nginx.service' "$out/quadlets/fatline-$provider.container"
+    grep -qx 'Requires=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-$provider.container"
+    grep -qx 'After=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-$provider.container"
     grep -qx 'Environment=FATLINE_SCOPE=${scope}' "$out/quadlets/fatline-$provider.container"
-  done
+  '' else "") [ "logma" "skymill" ])}
+${if has "skymill" then ''
   grep -qx 'Environment=SKYMILL_SCOPED_PROVIDER=true' "$out/quadlets/fatline-skymill.container"
   grep -qx 'Environment=SKYMILL_STREAM=${skymillStream}' "$out/quadlets/fatline-skymill.container"
+'' else ""}
+${if has "logma" then ''
   grep -qx 'Environment=REDIS_NETWORK=tcp' "$out/quadlets/fatline-logma.container"
   grep -qx 'Environment=LOGMA_BIND_ADDR=0.0.0.0' "$out/quadlets/fatline-logma.container"
+'' else ""}
+${if has "logma" && useProxy then ''
   grep -qx 'Environment=REDIS_URI=redis-proxy:6379' "$out/quadlets/fatline-logma.container"
+'' else ""}
+${if has "skymill" && useProxy then ''
   grep -qx 'Environment=REDIS_URL=redis://redis-proxy:6379' "$out/quadlets/fatline-skymill.container"
+'' else ""}
+${if has "squid" then ''
   grep -qx 'Pull=never' "$out/quadlets/fatline-squid.container"
   grep -qx 'Network=fatline.network' "$out/quadlets/fatline-squid.container"
   grep -qx 'ReadOnly=true' "$out/quadlets/fatline-squid.container"
   grep -qx 'http_access deny all' "$out/config/squid.conf"
+'' else ""}
 ''
