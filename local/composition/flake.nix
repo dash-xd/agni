@@ -31,20 +31,20 @@
         };
         logma-skymill = kernel.mkProfile {
           name = "logma-skymill";
-          parent = logma;
-          components = [ skymill ];
+          parentName = "logma";
+          components = [ redis logma skymill ];
           policies = [ "stream-settlement" ];
         };
         fatline = kernel.mkProfile {
           name = "fatline";
-          parent = logma-skymill;
-          components = [ nginx ];
+          parentName = "logma-skymill";
+          components = [ redis logma skymill nginx ];
           policies = [ "fatline-network" ];
         };
         farcaster-candidate = kernel.mkProfile {
           name = "farcaster-candidate";
-          parent = fatline;
-          components = [ squid ];
+          parentName = "fatline";
+          components = [ redis logma skymill nginx squid ];
           policies = [ "squid-deny-by-default" "candidate-egress" ];
         };
       };
