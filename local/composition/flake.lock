@@ -1,0 +1,42 @@
+{
+  "nodes": {
+    "nix-alpine": {
+      "locked": {
+        "owner": "dash-xd",
+        "repo": "nix-alpine",
+        "rev": "d9f940a9c825ccc678f001b35948dc401849a5bf",
+        "narHash": "sha256-83Hnb2J1YFbAMeH44QtxFqvZQ/7lU7QCPDWmghpzpwc=",
+        "type": "github"
+      },
+      "original": {
+        "owner": "dash-xd",
+        "repo": "nix-alpine",
+        "rev": "d9f940a9c825ccc678f001b35948dc401849a5bf",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nix-alpine": "nix-alpine",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
