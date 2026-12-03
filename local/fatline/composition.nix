@@ -230,12 +230,12 @@ ${if has "redis" then ''
 '' else ""}
 ${lib.concatStringsSep "\n" (map (provider:
   if has provider then ''
-    grep -qx 'Pull=never' "$out/quadlets/fatline-$provider.container"
-    ! grep -q 'Volume=.*fatline/redis' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'Network=fatline.network' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'Requires=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'After=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-$provider.container"
-    grep -qx 'Environment=FATLINE_SCOPE=${scope}' "$out/quadlets/fatline-$provider.container"
+    grep -qx 'Pull=never' "$out/quadlets/fatline-${provider}.container"
+    ! grep -q 'Volume=.*fatline/redis' "$out/quadlets/fatline-${provider}.container"
+    grep -qx 'Network=fatline.network' "$out/quadlets/fatline-${provider}.container"
+    grep -qx 'Requires=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-${provider}.container"
+    grep -qx 'After=fatline-${if useProxy then "nginx" else "redis"}.service' "$out/quadlets/fatline-${provider}.container"
+    grep -qx 'Environment=FATLINE_SCOPE=${scope}' "$out/quadlets/fatline-${provider}.container"
   '' else "") [ "logma" "skymill" ])}
 ${if has "skymill" then ''
   grep -qx 'Environment=SKYMILL_SCOPED_PROVIDER=true' "$out/quadlets/fatline-skymill.container"
