@@ -33,7 +33,7 @@ concurrency:
 jobs:
   qualify:
     name: Profile composition on ARM Blacksmith
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: blacksmith-2vcpu-ubuntu-2404-arm
     timeout-minutes: 45
     steps:
       - name: Checkout qualification request
@@ -124,62 +124,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .artifacts
-          docker run --rm --user root \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            nix-alpine:composition \
-            make -C .deps/nix-alpine compose-manifest \
-              COMPOSITION_FLAKE=source/local/composition \
-              PROFILE="${{ steps.request.outputs.profile }}" \
-              ARTIFACT_ROOT=.artifacts \
-              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
-          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"' \
-            .artifacts/composition-manifest.json >/dev/null
+          docker run --rm --user root             -v "$GITHUB_WORKSPACE:/workspace"             -w /workspace             nix-alpine:composition             make -C .deps/nix-alpine compose-manifest               COMPOSITION_FLAKE=source/local/composition               PROFILE="${{ steps.request.outputs.profile }}"               ARTIFACT_ROOT=.artifacts               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"'             .artifacts/composition-manifest.json >/dev/null
 
       - name: Build selected profile
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --user root \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            nix-alpine:composition \
-            make -C .deps/nix-alpine compose-build \
-              COMPOSITION_FLAKE=source/local/composition \
-              PROFILE="${{ steps.request.outputs.profile }}" \
-              ARTIFACT_ROOT=.artifacts \
-              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          docker run --rm --user root             -v "$GITHUB_WORKSPACE:/workspace"             -w /workspace             nix-alpine:composition             make -C .deps/nix-alpine compose-build               COMPOSITION_FLAKE=source/local/composition               PROFILE="${{ steps.request.outputs.profile }}"               ARTIFACT_ROOT=.artifacts               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
 
       - name: Run static profile qualification
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --user root \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            nix-alpine:composition \
-            make -C .deps/nix-alpine compose-static \
-              COMPOSITION_FLAKE=source/local/composition \
-              PROFILE="${{ steps.request.outputs.profile }}" \
-              ARTIFACT_ROOT=.artifacts \
-              QUALIFY_COREOS=0 \
-              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          docker run --rm --user root             -v "$GITHUB_WORKSPACE:/workspace"             -w /workspace             nix-alpine:composition             make -C .deps/nix-alpine compose-static               COMPOSITION_FLAKE=source/local/composition               PROFILE="${{ steps.request.outputs.profile }}"               ARTIFACT_ROOT=.artifacts               QUALIFY_COREOS=0               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
 
       - name: Generate OCI export manifest
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm --user root \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -w /workspace \
-            nix-alpine:composition \
-            make -C .deps/nix-alpine compose-export \
-              COMPOSITION_FLAKE=source/local/composition \
-              PROFILE="${{ steps.request.outputs.profile }}" \
-              ARTIFACT_ROOT=.artifacts \
-              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
-          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"' \
-            .artifacts/profile-oci >/dev/null
+          docker run --rm --user root             -v "$GITHUB_WORKSPACE:/workspace"             -w /workspace             nix-alpine:composition             make -C .deps/nix-alpine compose-export               COMPOSITION_FLAKE=source/local/composition               PROFILE="${{ steps.request.outputs.profile }}"               ARTIFACT_ROOT=.artifacts               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"'             .artifacts/profile-oci >/dev/null
 
       - name: Upload profile manifest and evidence
         if: always()
