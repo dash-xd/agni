@@ -1,6 +1,11 @@
 name: Agni profile composition qualification
 
 on:
+  push:
+    branches:
+      - cal/0.20261203.0
+    paths:
+      - .github/dispatch/profile-composition.request.json
   workflow_dispatch:
     inputs:
       profile:
@@ -22,26 +27,59 @@ permissions:
   actions: read
 
 concurrency:
-  group: agni-profile-${{ inputs.profile }}-${{ inputs.nix_alpine_sha }}
+  group: agni-profile-${{ github.ref_name }}-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
   qualify:
-    name: ${{ inputs.profile }} on ARM Blacksmith
+    name: Profile composition on ARM Blacksmith
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 45
     steps:
-      - name: Checkout Agni
+      - name: Checkout qualification request
         uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.agni_sha }}
+          ref: ${{ github.ref_name }}
+          path: .control
+          persist-credentials: false
+
+      - name: Resolve qualification request
+        id: request
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            profile="${{ inputs.profile }}"
+            nix_alpine_sha="${{ inputs.nix_alpine_sha }}"
+            agni_sha="${{ inputs.agni_sha }}"
+          else
+            request=.control/.github/dispatch/profile-composition.request.json
+            profile="$(jq -r .profile "$request")"
+            nix_alpine_sha="$(jq -r .nix_alpine_sha "$request")"
+            agni_sha="$(jq -r .agni_sha "$request")"
+          fi
+          [[ "$profile" =~ ^[a-z0-9-]+$ ]]
+          [[ "$nix_alpine_sha" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$agni_sha" =~ ^[0-9a-f]{40}$ ]]
+          {
+            echo "profile=$profile"
+            echo "nix_alpine_sha=$nix_alpine_sha"
+            echo "agni_sha=$agni_sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout exact Agni
+        uses: actions/checkout@v6
+        with:
+          repository: dash-xd/agni
+          ref: ${{ steps.request.outputs.agni_sha }}
+          path: source
           persist-credentials: false
 
       - name: Checkout exact Nix-Alpine
         uses: actions/checkout@v6
         with:
           repository: dash-xd/nix-alpine
-          ref: ${{ inputs.nix_alpine_sha }}
+          ref: ${{ steps.request.outputs.nix_alpine_sha }}
           path: .deps/nix-alpine
           persist-credentials: false
 
@@ -49,7 +87,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C .deps/nix-alpine rev-parse HEAD)" = "${{ inputs.nix_alpine_sha }}"
+          test "$(git -C .deps/nix-alpine rev-parse HEAD)" = "${{ steps.request.outputs.nix_alpine_sha }}"
           test -s .deps/nix-alpine/Dockerfile
           test -s .deps/nix-alpine/Makefile
 
@@ -58,7 +96,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .cache/nix-alpine.tar.gz
-          key: nix-alpine-composition-${{ runner.arch }}-${{ inputs.nix_alpine_sha }}-${{ hashFiles('.deps/nix-alpine/Dockerfile', '.deps/nix-alpine/config/nix.conf', '.deps/nix-alpine/pkgs.txt') }}
+          key: nix-alpine-composition-${{ runner.arch }}-${{ steps.request.outputs.nix_alpine_sha }}-${{ hashFiles('.deps/nix-alpine/Dockerfile', '.deps/nix-alpine/config/nix.conf', '.deps/nix-alpine/pkgs.txt') }}
 
       - name: Build Nix-Alpine builder
         if: steps.builder-cache.outputs.cache-hit != 'true'
@@ -91,11 +129,11 @@ jobs:
             -w /workspace \
             nix-alpine:composition \
             make -C .deps/nix-alpine compose-manifest \
-              COMPOSITION_FLAKE=agni/local/composition \
-              PROFILE="${{ inputs.profile }}" \
+              COMPOSITION_FLAKE=source/local/composition \
+              PROFILE="${{ steps.request.outputs.profile }}" \
               ARTIFACT_ROOT=.artifacts \
               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
-          jq -e '.schema == 1 and .profile == "${{ inputs.profile }}"' \
+          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"' \
             .artifacts/composition-manifest.json >/dev/null
 
       - name: Build selected profile
@@ -107,8 +145,8 @@ jobs:
             -w /workspace \
             nix-alpine:composition \
             make -C .deps/nix-alpine compose-build \
-              COMPOSITION_FLAKE=agni/local/composition \
-              PROFILE="${{ inputs.profile }}" \
+              COMPOSITION_FLAKE=source/local/composition \
+              PROFILE="${{ steps.request.outputs.profile }}" \
               ARTIFACT_ROOT=.artifacts \
               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
 
@@ -121,8 +159,8 @@ jobs:
             -w /workspace \
             nix-alpine:composition \
             make -C .deps/nix-alpine compose-static \
-              COMPOSITION_FLAKE=agni/local/composition \
-              PROFILE="${{ inputs.profile }}" \
+              COMPOSITION_FLAKE=source/local/composition \
+              PROFILE="${{ steps.request.outputs.profile }}" \
               ARTIFACT_ROOT=.artifacts \
               QUALIFY_COREOS=0 \
               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
@@ -136,18 +174,18 @@ jobs:
             -w /workspace \
             nix-alpine:composition \
             make -C .deps/nix-alpine compose-export \
-              COMPOSITION_FLAKE=agni/local/composition \
-              PROFILE="${{ inputs.profile }}" \
+              COMPOSITION_FLAKE=source/local/composition \
+              PROFILE="${{ steps.request.outputs.profile }}" \
               ARTIFACT_ROOT=.artifacts \
               NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
-          jq -e '.schema == 1 and .profile == "${{ inputs.profile }}"' \
+          jq -e '.schema == 1 and .profile == "${{ steps.request.outputs.profile }}"' \
             .artifacts/profile-oci >/dev/null
 
       - name: Upload profile manifest and evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: agni-profile-${{ inputs.profile }}-${{ github.run_id }}
+          name: agni-profile-${{ steps.request.outputs.profile }}-${{ github.run_id }}
           path: |
             .artifacts/composition-manifest.json
             .artifacts/profile-oci
