@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "execute": true,
+  "profile": "fatline",
+  "nix_alpine_sha": "33f37348d923b9817dad6cf1715b8da5a11dd16b",
+  "agni_sha": "e0c32967b18f21a3c2a400bcffe553b1787dc7e3",
+  "purpose": "Huram modular profile qualification"
+}
