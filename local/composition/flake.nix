@@ -1,8 +1,8 @@
 {
   description = "Agni service-composition profiles consumed by Nix-Alpine";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-  inputs.nix-alpine.url = "github:dash-xd/nix-alpine/80a2821b7571edd09507f9b4349e2f1ed3daf900";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c";
+  inputs.nix-alpine.url = "github:dash-xd/nix-alpine/e976d392bcffd0c418a28b1d2b106fc46228150c";
 
   outputs = { self, nixpkgs, nix-alpine }:
     let
