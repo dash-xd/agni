@@ -12,6 +12,10 @@ on:
         description: Immutable Nix-Alpine revision
         required: true
         type: string
+      agni_sha:
+        description: Immutable Agni revision being qualified
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -30,6 +34,7 @@ jobs:
       - name: Checkout Agni
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.agni_sha }}
           persist-credentials: false
 
       - name: Checkout exact Nix-Alpine
