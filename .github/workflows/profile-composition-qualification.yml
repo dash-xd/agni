@@ -1,0 +1,156 @@
+name: Agni profile composition qualification
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Profile to qualify
+        required: true
+        default: fatline
+        type: string
+      nix_alpine_sha:
+        description: Immutable Nix-Alpine revision
+        required: true
+        type: string
+      agni_sha:
+        description: Immutable Agni revision being qualified
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: agni-profile-${{ inputs.profile }}-${{ inputs.nix_alpine_sha }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    name: ${{ inputs.profile }} on ARM Blacksmith
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Agni
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.agni_sha }}
+          persist-credentials: false
+
+      - name: Checkout exact Nix-Alpine
+        uses: actions/checkout@v6
+        with:
+          repository: dash-xd/nix-alpine
+          ref: ${{ inputs.nix_alpine_sha }}
+          path: .deps/nix-alpine
+          persist-credentials: false
+
+      - name: Verify source revisions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .deps/nix-alpine rev-parse HEAD)" = "${{ inputs.nix_alpine_sha }}"
+          test -s .deps/nix-alpine/Dockerfile
+          test -s .deps/nix-alpine/Makefile
+
+      - name: Restore Nix-Alpine builder cache
+        id: builder-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/nix-alpine.tar.gz
+          key: nix-alpine-composition-${{ runner.arch }}-${{ inputs.nix_alpine_sha }}-${{ hashFiles('.deps/nix-alpine/Dockerfile', '.deps/nix-alpine/config/nix.conf', '.deps/nix-alpine/pkgs.txt') }}
+
+      - name: Build Nix-Alpine builder
+        if: steps.builder-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache
+          docker build -t nix-alpine:composition .deps/nix-alpine
+          docker save nix-alpine:composition | gzip > .cache/nix-alpine.tar.gz
+
+      - name: Load cached Nix-Alpine builder
+        if: steps.builder-cache.outputs.cache-hit == 'true'
+        shell: bash
+        run: docker load -i .cache/nix-alpine.tar.gz
+
+      - name: Save Nix-Alpine builder cache
+        if: steps.builder-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/nix-alpine.tar.gz
+          key: ${{ steps.builder-cache.outputs.cache-primary-key }}
+
+      - name: Generate profile manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .artifacts
+          docker run --rm --user root \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            nix-alpine:composition \
+            make -C .deps/nix-alpine compose-manifest \
+              COMPOSITION_FLAKE=agni/local/composition \
+              PROFILE="${{ inputs.profile }}" \
+              ARTIFACT_ROOT=.artifacts \
+              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          jq -e '.schema == 1 and .profile == "${{ inputs.profile }}"' \
+            .artifacts/composition-manifest.json >/dev/null
+
+      - name: Build selected profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user root \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            nix-alpine:composition \
+            make -C .deps/nix-alpine compose-build \
+              COMPOSITION_FLAKE=agni/local/composition \
+              PROFILE="${{ inputs.profile }}" \
+              ARTIFACT_ROOT=.artifacts \
+              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+
+      - name: Run static profile qualification
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user root \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            nix-alpine:composition \
+            make -C .deps/nix-alpine compose-static \
+              COMPOSITION_FLAKE=agni/local/composition \
+              PROFILE="${{ inputs.profile }}" \
+              ARTIFACT_ROOT=.artifacts \
+              QUALIFY_COREOS=0 \
+              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+
+      - name: Generate OCI export manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user root \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            nix-alpine:composition \
+            make -C .deps/nix-alpine compose-export \
+              COMPOSITION_FLAKE=agni/local/composition \
+              PROFILE="${{ inputs.profile }}" \
+              ARTIFACT_ROOT=.artifacts \
+              NIX_ARGS='--override-input nix-alpine path:/workspace/.deps/nix-alpine'
+          jq -e '.schema == 1 and .profile == "${{ inputs.profile }}"' \
+            .artifacts/profile-oci >/dev/null
+
+      - name: Upload profile manifest and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agni-profile-${{ inputs.profile }}-${{ github.run_id }}
+          path: |
+            .artifacts/composition-manifest.json
+            .artifacts/profile-oci
+            .artifacts/**/*.json
+          if-no-files-found: warn
+          retention-days: 14
