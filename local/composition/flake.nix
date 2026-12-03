@@ -18,33 +18,33 @@
       };
 
       profiles = kernel: let
-        redis = mkDomain kernel "redis" { redis = { image = "redis#image"; archive = ".artifacts/archives/redis.tar.gz"; }; };
-        logma = mkDomain kernel "logma" { logma = { image = "logma#image"; archive = ".artifacts/archives/logma.tar.gz"; requires = [ "redis" ]; }; };
-        skymill = mkDomain kernel "skymill" { skymill = { image = "skymill#image"; archive = ".artifacts/archives/skymill.tar.gz"; requires = [ "logma" ]; }; };
-        nginx = mkDomain kernel "nginx" { nginx = { image = "nginx#image"; archive = ".artifacts/archives/nginx.tar.gz"; requires = [ "redis" ]; }; };
-        squid = mkDomain kernel "squid" { squid = { image = "squid#image"; archive = ".artifacts/archives/squid.tar.gz"; requires = [ "nginx" ]; }; };
+        componentRedis = mkDomain kernel "redis" { redis = { image = "redis#image"; archive = ".artifacts/archives/redis.tar.gz"; }; };
+        componentLogma = mkDomain kernel "logma" { logma = { image = "logma#image"; archive = ".artifacts/archives/logma.tar.gz"; requires = [ "redis" ]; }; };
+        componentSkymill = mkDomain kernel "skymill" { skymill = { image = "skymill#image"; archive = ".artifacts/archives/skymill.tar.gz"; requires = [ "logma" ]; }; };
+        componentNginx = mkDomain kernel "nginx" { nginx = { image = "nginx#image"; archive = ".artifacts/archives/nginx.tar.gz"; requires = [ "redis" ]; }; };
+        componentSquid = mkDomain kernel "squid" { squid = { image = "squid#image"; archive = ".artifacts/archives/squid.tar.gz"; requires = [ "nginx" ]; }; };
       in rec {
         logma = kernel.mkProfile {
           name = "logma";
-          components = [ redis logma ];
+          components = [ componentRedis componentLogma ];
           policies = [ "logmash-observation" ];
         };
         logma-skymill = kernel.mkProfile {
           name = "logma-skymill";
           parentName = "logma";
-          components = [ redis logma skymill ];
+          components = [ componentRedis componentLogma componentSkymill ];
           policies = [ "stream-settlement" ];
         };
         fatline = kernel.mkProfile {
           name = "fatline";
           parentName = "logma-skymill";
-          components = [ redis logma skymill nginx ];
+          components = [ componentRedis componentLogma componentSkymill componentNginx ];
           policies = [ "fatline-network" ];
         };
         farcaster-candidate = kernel.mkProfile {
           name = "farcaster-candidate";
           parentName = "fatline";
-          components = [ redis logma skymill nginx squid ];
+          components = [ componentRedis componentLogma componentSkymill componentNginx componentSquid ];
           policies = [ "squid-deny-by-default" "candidate-egress" ];
         };
       };
