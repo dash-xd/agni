@@ -9,7 +9,7 @@
   # These initial date tags are RESERVED, not qualified or published yet.
   # Smoke must verify and publish the exact image IDs before activation.
   images = {
-    redis = "localhost/fatline/redis:2026.10.21";
+    redis = "localhost/nix-alpine/redis:qualified-2026.12.03";
     nginx = "localhost/fatline/nginx:2026.10.21";
     logma = "localhost/fatline/logma:2026.10.21";
     skymill = "localhost/fatline/skymill:2026.10.21";
